@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Levitador Anclado — Ecos del Universo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Outfit:wght@200;300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #05080f;
+      --deep:     #080d18;
+      --surface:  #0b1322;
+      --card:     #0e1828;
+      --border:   rgba(60, 120, 200, 0.18);
+      --border2:  rgba(60, 120, 200, 0.35);
+      --cyan:     #00e5ff;
+      --orange:   #ff5722;
+      --gold:     #f0c040;
+      --text:     #a8c4e0;
+      --dim:      #3a5570;
+      --white:    #e8f4ff;
+      --glow-c:   rgba(0, 229, 255, 0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── CUSTOM CURSOR ─── */
+    .cursor {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.05s;
+      mix-blend-mode: screen;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(0, 229, 255, 0.5);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, width 0.2s, height 0.2s, opacity 0.2s;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    /* ─── SCANLINES ─── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ─── STAR FIELD ─── */
+    #starfield {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3rem;
+      height: 60px;
+      background: linear-gradient(180deg, rgba(5,8,15,0.95) 0%, rgba(5,8,15,0) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--cyan);
+      letter-spacing: 0.25em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    .nav-links {
+      display: flex; gap: 2.5rem; list-style: none;
+    }
+    .nav-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      color: var(--dim);
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+    .nav-counter {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--dim);
+      letter-spacing: 0.1em;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 8rem 5rem 4rem;
+      z-index: 1;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 8rem 2rem 4rem; }
+      .hero-visual { display: none; }
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      padding: 0.4em 0.9em;
+      text-transform: uppercase;
+    }
+    .badge-primary {
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      background: rgba(0,229,255,0.05);
+    }
+    .badge-secondary {
+      border: 1px solid var(--dim);
+      color: var(--dim);
+    }
+    .badge-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(5rem, 12vw, 11rem);
+      line-height: 0.88;
+      letter-spacing: 0.03em;
+      color: var(--white);
+    }
+    .hero-title .line-outline {
+      display: block;
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--cyan);
+      filter: drop-shadow(0 0 20px rgba(0,229,255,0.4));
+    }
+    .hero-title .line-solid {
+      display: block;
+    }
+
+    .hero-rule {
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+    }
+
+    .hero-desc {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--dim);
+      max-width: 42ch;
+    }
+    .hero-desc strong {
+      color: var(--text);
+      font-style: normal;
+      font-weight: 400;
+    }
+
+    .team-block {
+      margin-top: 0.5rem;
+      padding: 1.2rem 1.5rem;
+      background: rgba(11, 19, 34, 0.8);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      backdrop-filter: blur(8px);
+    }
+    .team-block .team-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    .team-block .team-name {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--white);
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+    .team-members {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--dim);
+      line-height: 1.8;
+    }
+    .team-members span { display: block; }
+
+    /* ─── LEVITATION VISUAL ─── */
+    .hero-visual {
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lev-scene {
+      position: relative;
+      width: 320px;
+      height: 420px;
+    }
+
+    /* Field lines */
+    .field-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .field-line {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      transform-origin: bottom center;
+      width: 2px;
+      opacity: 0;
+      animation: field-pulse 3s ease-in-out infinite;
+    }
+
+    /* Base magnet */
+    .lev-base {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 180px;
+      height: 50px;
+      background: linear-gradient(180deg, #2a2a3a 0%, #111118 100%);
+      border-radius: 6px;
+      border: 1px solid rgba(100,100,180,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 0 30px rgba(0, 229, 255, 0.2),
+        0 10px 40px rgba(0,0,0,0.8),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    .lev-base::after {
+      content: 'N';
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--cyan);
+      letter-spacing: 0.2em;
+    }
+    .lev-base-glow {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 220px;
+      height: 80px;
+      background: radial-gradient(ellipse, rgba(0,229,255,0.15) 0%, transparent 70%);
+      animation: base-glow 2s ease-in-out infinite;
+    }
+    @keyframes base-glow {
+      0%,100% { opacity: 0.6; transform: translateX(-50%) scaleY(1); }
+      50% { opacity: 1; transform: translateX(-50%) scaleY(1.3); }
+    }
+
+    /* Tether lines */
+    .tether-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Floating coil */
+    .lev-coil-wrap {
+      position: absolute;
+      top: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      animation: levitate 3s ease-in-out infinite;
+    }
+    @keyframes levitate {
+      0%,100% { transform: translateX(-50%) translateY(0px) rotate(0.5deg); }
+      33% { transform: translateX(-50%) translateY(-12px) rotate(-0.5deg); }
+      66% { transform: translateX(-50%) translateY(-6px) rotate(0.8deg); }
+    }
+
+    .lev-coil {
+      width: 140px;
+      height: 36px;
+      position: relative;
+    }
+    .coil-body {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #c87030 0%, #8a4010 50%, #c87030 100%);
+      box-shadow:
+        0 0 25px rgba(255,100,30,0.5),
+        0 0 60px rgba(255,100,30,0.2),
+        inset 0 1px 0 rgba(255,200,100,0.3);
+    }
+    /* Coil winding lines */
+    .coil-body::before {
+      content: '';
+      position: absolute;
+      inset: 4px 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 6px,
+        rgba(0,0,0,0.3) 6px,
+        rgba(0,0,0,0.3) 7px
+      );
+      border-radius: 14px;
+    }
+    .coil-body::after {
+      content: 'S';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: rgba(255,200,100,0.8);
+      letter-spacing: 0.2em;
+    }
+
+    .coil-glow {
+      position: absolute;
+      top: -20px; left: -30px; right: -30px; bottom: -20px;
+      background: radial-gradient(ellipse, rgba(255,100,30,0.3) 0%, transparent 70%);
+      animation: coil-glow 1.5s ease-in-out infinite alternate;
+    }
+    @keyframes coil-glow {
+      from { opacity: 0.6; transform: scaleY(0.8); }
+      to { opacity: 1; transform: scaleY(1.2); }
+    }
+
+    /* Force arrows */
+    .force-arrows {
+      position: absolute;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      display: flex;
+      justify-content: space-around;
+      animation: levitate 3s ease-in-out infinite;
+    }
+    .force-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .arrow-up {
+      width: 1px;
+      height: 30px;
+      background: linear-gradient(0deg, transparent, var(--orange));
+      position: relative;
+    }
+    .arrow-up::before {
+      content: '';
+      position: absolute;
+      top: -6px; left: -4px;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-bottom: 7px solid var(--orange);
+    }
+    .arrow-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.5rem;
+      color: var(--orange);
+      letter-spacing: 0.1em;
+      opacity: 0.7;
+    }
+
+    /* Labels */
+    .lev-label {
+      position: absolute;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.55rem;
+      color: var(--dim);
+      letter-spacing: 0.1em;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .lev-label::before {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 1px;
+      background: var(--dim);
+    }
+    .label-coil { top: 115px; right: -90px; }
+    .label-base { bottom: 30px; right: -85px; }
+    .label-tether { top: 55%; left: -95px; }
+
+    /* Scroll */
+    .hero-scroll {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 2;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(180deg, transparent, var(--dim), transparent);
+      animation: scroll-pulse 2s ease-in-out infinite;
+    }
+    @keyframes scroll-pulse {
+      0%,100% { transform: scaleY(1); opacity: 0.5; }
+      50% { transform: scaleY(1.3); opacity: 1; }
+    }
+    .scroll-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      color: var(--dim);
+      writing-mode: vertical-rl;
+      text-transform: uppercase;
+    }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      position: relative;
+      z-index: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--border2) 20%, var(--border2) 80%, transparent 100%);
+    }
+    .divider-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.55rem;
+      color: var(--dim);
+      letter-spacing: 0.2em;
+      background: var(--bg);
+      padding: 0 1rem;
+      text-transform: uppercase;
+    }
+
+    /* ─── SECTIONS ─── */
+    .section {
+      position: relative;
+      z-index: 1;
+      padding: 6rem 5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    @media (max-width: 768px) {
+      .section { padding: 4rem 2rem; }
+    }
+
+    .section-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .section-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 2rem;
+      height: 1px;
+      background: var(--cyan);
+    }
+
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 5rem);
+      color: var(--white);
+      line-height: 0.95;
+      letter-spacing: 0.04em;
+      margin-bottom: 3rem;
+    }
+    .section-title em {
+      font-style: normal;
+      color: transparent;
+      -webkit-text-stroke: 1px var(--text);
+    }
+
+    /* ─── INTRO TWO COL ─── */
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 5rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .intro-grid { grid-template-columns: 1fr; gap: 3rem; }
+    }
+
+    .body-text {
+      font-size: 1rem;
+      line-height: 1.85;
+      color: var(--text);
+      margin-bottom: 1.2rem;
+    }
+    .body-text .accent { color: var(--cyan); }
+    .body-text .accent2 { color: var(--orange); }
+
+    /* Stats */
+    .stats-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border2);
+      border: 1px solid var(--border2);
+      margin-top: 3rem;
+    }
+    .stat-cell {
+      background: var(--card);
+      padding: 2rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-cell::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 2px;
+      background: var(--cyan);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .stat-cell:hover::before { transform: scaleX(1); }
+    .stat-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.5rem;
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+      line-height: 1;
+      display: block;
+    }
+    .stat-unit {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--cyan);
+      opacity: 0.6;
+    }
+    .stat-desc {
+      font-size: 0.8rem;
+      color: var(--dim);
+      margin-top: 0.5rem;
+      display: block;
+      letter-spacing: 0.05em;
+    }
+
+    /* ─── EARNSHAW DIAGRAM ─── */
+    .earnshaw-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      position: relative;
+    }
+    .earnshaw-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--dim);
+      letter-spacing: 0.2em;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+    }
+    .earnshaw-svg {
+      width: 100%;
+      height: 200px;
+    }
+
+    /* ─── PRINCIPLES CARDS ─── */
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+    @media (max-width: 900px) { .cards-row { grid-template-columns: 1fr; } }
+
+    .principle-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2rem 1.8rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .principle-card:hover {
+      border-color: var(--border2);
+      transform: translateY(-4px);
+    }
+    .principle-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,229,255,0.03) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .card-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 4rem;
+      line-height: 1;
+      color: rgba(0,229,255,0.06);
+      position: absolute;
+      top: 0.5rem;
+      right: 1rem;
+    }
+    .card-icon-wrap {
+      width: 44px; height: 44px;
+      border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.2rem;
+      font-size: 1.3rem;
+    }
+    .card-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--white);
+      margin-bottom: 0.7rem;
+      letter-spacing: 0.03em;
+    }
+    .card-body {
+      font-size: 0.88rem;
+      line-height: 1.75;
+      color: var(--dim);
+    }
+    .card-body strong { color: var(--text); font-weight: 400; }
+
+    /* ─── SYSTEM SECTION ─── */
+    .system-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 4rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .system-grid { grid-template-columns: 1fr; } }
+
+    /* Component list */
+    .comp-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .comp-item {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 1rem;
+      align-items: start;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .comp-item:first-child { border-top: 1px solid var(--border); }
+    .comp-item:hover { background: rgba(0,229,255,0.02); }
+    .comp-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--dim);
+      padding-top: 3px;
+    }
+    .comp-text {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .comp-text .comp-name {
+      display: block;
+      color: var(--white);
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+    .comp-text .comp-spec {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--cyan);
+      opacity: 0.8;
+    }
+
+    /* Circuit Diagram */
+    .circuit-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2rem;
+    }
+    .circuit-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--dim);
+      letter-spacing: 0.2em;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ─── WARNING BOX ─── */
+    .warning-box {
+      background: rgba(255, 87, 34, 0.05);
+      border: 1px solid rgba(255, 87, 34, 0.25);
+      border-left: 3px solid var(--orange);
+      padding: 1.5rem 2rem;
+      margin-top: 3rem;
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+    }
+    .warning-icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+      margin-top: -2px;
+    }
+    .warning-text {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .warning-text strong {
+      display: block;
+      color: var(--orange);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 3rem 5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    @media (max-width: 768px) {
+      footer { flex-direction: column; gap: 1rem; text-align: center; padding: 2rem; }
+    }
+    .footer-left {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--dim);
+      letter-spacing: 0.1em;
+      line-height: 1.8;
+    }
+    .footer-left span { color: var(--cyan); }
+    .footer-right {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--dim);
+      text-align: right;
+    }
+
+    /* ─── REVEAL ANIMATIONS ─── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Stagger children */
+    .stagger > * {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .stagger.visible > *:nth-child(1) { opacity: 1; transform: none; transition-delay: 0s; }
+    .stagger.visible > *:nth-child(2) { opacity: 1; transform: none; transition-delay: 0.1s; }
+    .stagger.visible > *:nth-child(3) { opacity: 1; transform: none; transition-delay: 0.2s; }
+    .stagger.visible > *:nth-child(4) { opacity: 1; transform: none; transition-delay: 0.3s; }
+    .stagger.visible > *:nth-child(5) { opacity: 1; transform: none; transition-delay: 0.4s; }
+    .stagger.visible > *:nth-child(6) { opacity: 1; transform: none; transition-delay: 0.5s; }
+    .stagger.visible > *:nth-child(7) { opacity: 1; transform: none; transition-delay: 0.6s; }
+  </style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Star field -->
+<canvas id="starfield"></canvas>
+
+<!-- Nav -->
+<nav>
+  <a class="nav-logo" href="#">⬡ ECOS DEL UNIVERSO</a>
+  <ul class="nav-links">
+    <li><a href="#intro">01 Intro</a></li>
+    <li><a href="#teoria">02 Física</a></li>
+    <li><a href="#sistema">03 Sistema</a></li>
+  </ul>
+  <span class="nav-counter" id="navCounter">000</span>
+</nav>
+
+<!-- ════════════════ HERO ════════════════ -->
+<section class="hero" id="hero">
+  <div class="hero-left">
+    <div class="badge-group">
+      <span class="badge badge-primary">Proyecto Científico</span>
+      <span class="badge badge-secondary">Electromagnetismo</span>
+      <span class="badge-dot"></span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="line-solid">LEVITADOR</span>
+      <span class="line-outline">ANCLADO</span>
+    </h1>
+
+    <div class="hero-rule"></div>
+
+    <p class="hero-desc">
+      Suspensión estable de una bobina de cobre mediante un campo magnético de repulsión y
+      <strong>estabilización mecánica por hilos tensores</strong> — desafiando el Teorema de Earnshaw
+      con ingeniería simple y elegante.
+    </p>
+
+    <div class="team-block">
+      <div class="team-label">// Equipo</div>
+      <div class="team-name">ECOS DEL UNIVERSO</div>
+      <div class="team-members">
+        <span>Pablo Cesar Reinel Solano</span>
+        <span>Danna Sofia Rosero Lozano</span>
+        <span>Dairo Enrique Meza Quiñones</span>
+        <span>Lizeth Valeria Peñates</span>
+        <span>Cristhian Santiago Arteaga Guerron</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D-ish levitation scene -->
+  <div class="hero-visual">
+    <div class="lev-scene">
+      <!-- Field lines SVG -->
+      <svg class="field-lines tether-svg" viewBox="0 0 320 420" fill="none">
+        <!-- Magnetic field arcs -->
+        <path d="M160 370 C 100 280, 60 200, 100 160" stroke="rgba(0,229,255,0.08)" stroke-width="1.5" fill="none" stroke-dasharray="4 6"/>
+        <path d="M160 370 C 220 280, 260 200, 220 160" stroke="rgba(0,229,255,0.08)" stroke-width="1.5" fill="none" stroke-dasharray="4 6"/>
+        <path d="M160 370 C 80 260, 50 180, 90 145" stroke="rgba(0,229,255,0.05)" stroke-width="1" fill="none" stroke-dasharray="3 8"/>
+        <path d="M160 370 C 240 260, 270 180, 230 145" stroke="rgba(0,229,255,0.05)" stroke-width="1" fill="none" stroke-dasharray="3 8"/>
+
+        <!-- Tether lines (4 anchors) -->
+        <line x1="110" y1="148" x2="85" y2="370" stroke="rgba(255,255,255,0.2)" stroke-width="0.8"/>
+        <line x1="210" y1="148" x2="235" y2="370" stroke="rgba(255,255,255,0.2)" stroke-width="0.8"/>
+        <line x1="130" y1="152" x2="100" y2="370" stroke="rgba(255,255,255,0.12)" stroke-width="0.6"/>
+        <line x1="190" y1="152" x2="220" y2="370" stroke="rgba(255,255,255,0.12)" stroke-width="0.6"/>
+
+        <!-- Force upward arrows -->
+        <line x1="130" y1="128" x2="130" y2="100" stroke="rgba(255,87,34,0.6)" stroke-width="1"/>
+        <polygon points="130,95 126,104 134,104" fill="rgba(255,87,34,0.6)"/>
+        <line x1="190" y1="128" x2="190" y2="100" stroke="rgba(255,87,34,0.6)" stroke-width="1"/>
+        <polygon points="190,95 186,104 194,104" fill="rgba(255,87,34,0.6)"/>
+        <line x1="160" y1="120" x2="160" y2="88" stroke="rgba(255,87,34,0.8)" stroke-width="1.5"/>
+        <polygon points="160,82 155,93 165,93" fill="rgba(255,87,34,0.8)"/>
+
+        <!-- Annotation labels -->
+        <text x="195" y="90" font-family="monospace" font-size="8" fill="rgba(255,87,34,0.6)" letter-spacing="1">F↑ repulsión</text>
+        <text x="230" y="155" font-family="monospace" font-size="7" fill="rgba(255,255,255,0.3)" letter-spacing="1">bobina Cu</text>
+        <text x="230" y="365" font-family="monospace" font-size="7" fill="rgba(255,255,255,0.3)" letter-spacing="1">imán Nd</text>
+        <text x="10" y="260" font-family="monospace" font-size="7" fill="rgba(255,255,255,0.25)" letter-spacing="1">hilos</text>
+        <text x="10" y="270" font-family="monospace" font-size="7" fill="rgba(255,255,255,0.25)" letter-spacing="1">anclaje</text>
+      </svg>
+
+      <!-- Glow from base -->
+      <div class="lev-base-glow"></div>
+
+      <!-- Floating coil -->
+      <div class="lev-coil-wrap">
+        <div class="lev-coil">
+          <div class="coil-glow"></div>
+          <div class="coil-body"></div>
+        </div>
+      </div>
+
+      <!-- Base magnet -->
+      <div class="lev-base"></div>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <span class="scroll-text">Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ════════════════ INTRO ════════════════ -->
+<div class="divider"><span class="divider-label">concepto</span></div>
+
+<div class="section" id="intro">
+  <div class="section-eyebrow">01 — Presentación</div>
+  <h2 class="section-title">Levitación<br>por <em>Tensión</em></h2>
+
+  <div class="intro-grid">
+    <div class="reveal">
+      <p class="body-text">
+        El sistema demuestra una forma ingeniosa de lograr levitación estable sin electrónica
+        compleja. Consiste en un <span class="accent">imán permanente de neodimio</span> en la base
+        y una bobina de cobre liviana que flota sobre él.
+      </p>
+      <p class="body-text">
+        Al aplicar voltaje, la bobina genera un campo magnético opuesto al de la base. La
+        fuerza de repulsión la empuja con violencia hacia arriba, pero
+        <span class="accent2">cuatro hilos anclados a la base</span> limitan su altura máxima
+        y evitan el vuelco. La tensión constante entre el empuje magnético y la restricción
+        mecánica crea una levitación visualmente impecable.
+      </p>
+      <p class="body-text">
+        Lo extraordinario del diseño es su sencillez: ningún sensor, ningún microcontrolador,
+        ningún lazo de retroalimentación — solo las leyes del electromagnetismo y cuatro hilos.
+      </p>
+
+      <div class="stats-wrap reveal stagger">
+        <div class="stat-cell">
+          <span class="stat-num">3.7</span>
+          <span class="stat-unit">V</span>
+          <span class="stat-desc">Celda Li-Ion 18650</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-num">I²R</span>
+          <span class="stat-unit"></span>
+          <span class="stat-desc">Efecto Joule activo</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-num">4</span>
+          <span class="stat-unit">hilos</span>
+          <span class="stat-desc">Equilibrio de tensión</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-num">Nd</span>
+          <span class="stat-unit"></span>
+          <span class="stat-desc">Imán de neodimio</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal">
+      <!-- Earnshaw diagram -->
+      <div class="earnshaw-box">
+        <div class="earnshaw-title">// diagrama de equilibrio de fuerzas</div>
+        <svg class="earnshaw-svg" viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Grid -->
+          <line x1="20" y1="95" x2="280" y2="95" stroke="rgba(60,120,200,0.15)" stroke-width="0.5"/>
+          <line x1="150" y1="10" x2="150" y2="180" stroke="rgba(60,120,200,0.15)" stroke-width="0.5"/>
+
+          <!-- Axis labels -->
+          <text x="270" y="108" fill="rgba(90,122,154,0.8)" font-family="monospace" font-size="8">pos</text>
+          <text x="155" y="18" fill="rgba(90,122,154,0.8)" font-family="monospace" font-size="8">F</text>
+
+          <!-- Repulsion force curve -->
+          <path d="M20,175 C60,165 90,140 130,95 C170,50 200,30 280,20"
+                stroke="rgba(0,229,255,0.7)" stroke-width="1.5" fill="none"/>
+
+          <!-- Gravity line (flat) -->
+          <line x1="20" y1="125" x2="280" y2="125" stroke="rgba(255,87,34,0.4)" stroke-width="1" stroke-dasharray="5 3"/>
+
+          <!-- Equilibrium point -->
+          <circle cx="175" cy="125" r="5" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+          <circle cx="175" cy="125" r="2" fill="var(--gold)"/>
+          <line x1="175" y1="125" x2="175" y2="95" stroke="rgba(240,192,64,0.3)" stroke-width="0.5" stroke-dasharray="2 3"/>
+
+          <!-- Zone label -->
+          <rect x="115" y="78" width="52" height="16" fill="rgba(11,19,34,0.9)"/>
+          <text x="118" y="90" fill="rgba(240,192,64,0.9)" font-family="monospace" font-size="8">equilibrio</text>
+
+          <!-- Unstable zone marker -->
+          <path d="M100,95 C108,80 118,75 125,95" stroke="rgba(255,87,34,0.5)" stroke-width="1" fill="none" stroke-dasharray="2 2"/>
+          <text x="68" y="73" fill="rgba(255,87,34,0.5)" font-family="monospace" font-size="7">inestable</text>
+          <text x="68" y="82" fill="rgba(255,87,34,0.5)" font-family="monospace" font-size="7">(sin hilos)</text>
+
+          <!-- Legend -->
+          <line x1="25" y1="160" x2="45" y2="160" stroke="rgba(0,229,255,0.7)" stroke-width="1.5"/>
+          <text x="48" y="164" fill="rgba(0,229,255,0.7)" font-family="monospace" font-size="7">F repulsión</text>
+          <line x1="130" y1="160" x2="150" y2="160" stroke="rgba(255,87,34,0.4)" stroke-width="1" stroke-dasharray="4 2"/>
+          <text x="153" y="164" fill="rgba(255,87,34,0.4)" font-family="monospace" font-size="7">F gravedad</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ TEORÍA ════════════════ -->
+<div class="divider"><span class="divider-label">física</span></div>
+
+<div class="section" id="teoria">
+  <div class="section-eyebrow">02 — Base Científica</div>
+  <h2 class="section-title">Los principios<br>del <em>equilibrio</em></h2>
+
+  <div class="cards-row stagger reveal">
+    <div class="principle-card">
+      <span class="card-num">01</span>
+      <div class="card-icon-wrap">🧲</div>
+      <div class="card-title">Fuerza de Repulsión Magnética</div>
+      <p class="card-body">
+        Al alinear los polos de la bobina con el imán de neodimio en configuración
+        <strong>polo igual con polo igual</strong> (N↔N o S↔S), surge una fuerza repulsiva
+        que supera el peso de la espira de cobre, empujándola hacia arriba.
+      </p>
+    </div>
+    <div class="principle-card">
+      <span class="card-num">02</span>
+      <div class="card-icon-wrap">🧵</div>
+      <div class="card-title">Solución al Teorema de Earnshaw</div>
+      <p class="card-body">
+        Earnshaw prueba que la repulsión estática <strong>siempre es inestable</strong> —
+        la bobina tenderá a volcarse y escapar lateralmente. Los cuatro hilos actúan como
+        restricciones geométricas que neutralizan los vectores laterales y de vuelco,
+        sin agregar ninguna fuerza activa al sistema.
+      </p>
+    </div>
+    <div class="principle-card">
+      <span class="card-num">03</span>
+      <div class="card-icon-wrap">⚡</div>
+      <div class="card-title">Efecto Joule — Precaución Crítica</div>
+      <p class="card-body">
+        La baja resistencia de la bobina permite un enorme paso de corriente desde la celda
+        18650. Esto genera un campo magnético potente pero disipa calor rápidamente
+        siguiendo <strong>P = I²R</strong>. El sistema debe activarse en pulsos cortos para
+        evitar daños térmicos y descarga prematura.
+      </p>
+    </div>
+  </div>
+
+  <div class="warning-box reveal">
+    <span class="warning-icon">⚠</span>
+    <div class="warning-text">
+      <strong>// Advertencia de seguridad</strong>
+      El circuito es esencialmente un <em>cortocircuito controlado</em>. La activación solo debe
+      realizarse en intervalos breves usando el pulsador como interruptor. No dejar la conexión
+      permanente: riesgo de sobrecalentamiento de la bobina y daño irreversible a la celda de litio.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ SISTEMA ════════════════ -->
+<div class="divider"><span class="divider-label">sistema</span></div>
+
+<div class="section" id="sistema">
+  <div class="section-eyebrow">03 — Diseño del Sistema</div>
+  <h2 class="section-title">Componentes del<br><em>montaje</em></h2>
+
+  <div class="system-grid">
+    <div class="reveal">
+      <ul class="comp-list stagger">
+        <li class="comp-item">
+          <span class="comp-num">01</span>
+          <span class="comp-text">
+            <span class="comp-name">Batería Li-Ion 18650</span>
+            <span class="comp-spec">3.7 V · en portabaterías</span>
+          </span>
+        </li>
+        <li class="comp-item">
+          <span class="comp-num">02</span>
+          <span class="comp-text">
+            <span class="comp-name">Interruptor de presión</span>
+            <span class="comp-spec">Push-button · control temporal seguro</span>
+          </span>
+        </li>
+        <li class="comp-item">
+          <span class="comp-num">03</span>
+          <span class="comp-text">
+            <span class="comp-name">Imán de Neodimio Anular</span>
+            <span class="comp-spec">Imán permanente · base del sistema</span>
+          </span>
+        </li>
+        <li class="comp-item">
+          <span class="comp-num">04</span>
+          <span class="comp-text">
+            <span class="comp-name">Bobina de cobre esmaltado</span>
+            <span class="comp-spec">~30–50 vueltas · electroimán levitante</span>
+          </span>
+        </li>
+        <li class="comp-item">
+          <span class="comp-num">05</span>
+          <span class="comp-text">
+            <span class="comp-name">Cinta aislante</span>
+            <span class="comp-spec">Mantiene la geometría de la espira</span>
+          </span>
+        </li>
+        <li class="comp-item">
+          <span class="comp-num">06</span>
+          <span class="comp-text">
+            <span class="comp-name">4 hilos de sujeción</span>
+            <span class="comp-spec">Nylon o hilo de coser · anclaje tensor</span>
+          </span>
+        </li>
+        <li class="comp-item">
+          <span class="comp-num">07</span>
+          <span class="comp-text">
+            <span class="comp-name">Base acrílica o cartón paja</span>
+            <span class="comp-spec">Soporte estructural del anclaje inferior</span>
+          </span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Circuit diagram -->
+    <div class="reveal">
+      <div class="circuit-wrap">
+        <div class="circuit-label">// DIAGRAMA DE CIRCUITO</div>
+        <svg viewBox="0 0 380 280" fill="none" xmlns="http://www.w3.org/2000/svg" width="100%">
+          <!-- Background grid -->
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M20 0L0 0 0 20" fill="none" stroke="rgba(60,120,200,0.06)" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="380" height="280" fill="url(#grid)"/>
+
+          <!-- Main circuit loop -->
+          <!-- Battery (left) -->
+          <rect x="30" y="110" width="40" height="60" rx="3"
+                fill="rgba(11,19,34,0.9)" stroke="rgba(60,120,200,0.4)" stroke-width="1"/>
+          <!-- Battery terminals -->
+          <line x1="50" y1="105" x2="50" y2="110" stroke="var(--cyan)" stroke-width="1.5"/>
+          <line x1="44" y1="105" x2="56" y2="105" stroke="var(--cyan)" stroke-width="1.5"/>
+          <line x1="50" y1="170" x2="50" y2="175" stroke="rgba(90,120,150,0.6)" stroke-width="1.5"/>
+          <line x1="46" y1="175" x2="54" y2="175" stroke="rgba(90,120,150,0.6)" stroke-width="1"/>
+          <!-- Battery label -->
+          <text x="36" y="138" fill="var(--cyan)" font-family="monospace" font-size="9" font-weight="bold">3.7V</text>
+          <text x="38" y="151" fill="rgba(90,120,150,0.8)" font-family="monospace" font-size="7">18650</text>
+
+          <!-- Wire top: battery+ → button -->
+          <line x1="50" y1="105" x2="50" y2="60" stroke="rgba(0,229,255,0.5)" stroke-width="1.5"/>
+          <line x1="50" y1="60" x2="170" y2="60" stroke="rgba(0,229,255,0.5)" stroke-width="1.5"/>
+
+          <!-- Button (middle-top) -->
+          <circle cx="195" cy="60" r="18"
+                  fill="rgba(11,19,34,0.9)" stroke="rgba(255,87,34,0.5)" stroke-width="1"/>
+          <circle cx="195" cy="60" r="6" fill="rgba(255,87,34,0.3)" stroke="rgba(255,87,34,0.7)" stroke-width="1"/>
+          <text x="180" y="90" fill="rgba(255,87,34,0.8)" font-family="monospace" font-size="8">PULSADOR</text>
+
+          <!-- Wire button → coil -->
+          <line x1="213" y1="60" x2="310" y2="60" stroke="rgba(0,229,255,0.5)" stroke-width="1.5"/>
+          <line x1="310" y1="60" x2="310" y2="100" stroke="rgba(0,229,255,0.5)" stroke-width="1.5"/>
+
+          <!-- Coil symbol (right) -->
+          <!-- Coil arcs -->
+          <path d="M310,100 C310,92 316,88 320,95 C324,102 330,98 330,90 C330,82 336,78 340,85 C344,92 350,88 350,80 C350,72 356,68 360,75"
+                fill="none" stroke="rgba(200,112,48,0.8)" stroke-width="2.5"/>
+          <line x1="310" y1="100" x2="310" y2="200" stroke="rgba(200,112,48,0.5)" stroke-width="1.5"/>
+          <line x1="360" y1="75" x2="360" y2="200" stroke="rgba(200,112,48,0.5)" stroke-width="1.5"/>
+          <!-- Coil label -->
+          <text x="305" y="220" fill="rgba(200,112,48,0.8)" font-family="monospace" font-size="8">BOBINA Cu</text>
+          <text x="305" y="231" fill="rgba(200,112,48,0.6)" font-family="monospace" font-size="7">~30–50 vueltas</text>
+
+          <!-- Wire bottom: coil bottom → battery- -->
+          <line x1="360" y1="200" x2="360" y2="220" stroke="rgba(0,229,255,0.4)" stroke-width="1.5"/>
+          <line x1="360" y1="220" x2="50" y2="220" stroke="rgba(0,229,255,0.4)" stroke-width="1.5"/>
+          <line x1="50" y1="220" x2="50" y2="175" stroke="rgba(0,229,255,0.4)" stroke-width="1.5"/>
+
+          <!-- Ground symbol -->
+          <line x1="50" y1="220" x2="50" y2="235" stroke="rgba(90,120,150,0.5)" stroke-width="1"/>
+          <line x1="38" y1="235" x2="62" y2="235" stroke="rgba(90,120,150,0.5)" stroke-width="1.5"/>
+          <line x1="43" y1="240" x2="57" y2="240" stroke="rgba(90,120,150,0.4)" stroke-width="1"/>
+          <line x1="47" y1="245" x2="53" y2="245" stroke="rgba(90,120,150,0.3)" stroke-width="1"/>
+
+          <!-- Magnetic force indicator near coil -->
+          <line x1="280" y1="130" x2="280" y2="105" stroke="rgba(255,87,34,0.5)" stroke-width="1"/>
+          <polygon points="280,100 276,110 284,110" fill="rgba(255,87,34,0.5)"/>
+          <text x="252" y="148" fill="rgba(255,87,34,0.5)" font-family="monospace" font-size="7">F↑ mag</text>
+
+          <!-- Joule heat indicator -->
+          <text x="130" y="45" fill="rgba(240,192,64,0.5)" font-family="monospace" font-size="7">P = I²R</text>
+          <text x="128" y="56" fill="rgba(240,192,64,0.3)" font-family="monospace" font-size="6">calor disipado</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ FOOTER ════════════════ -->
+<footer>
+  <div class="footer-left">
+    <span style="color: var(--white); font-size: 0.75rem; display: block; margin-bottom: 0.3rem;">
+      LEVITADOR ANCLADO · <span>ECOS DEL UNIVERSO</span>
+    </span>
+    Proyecto Científico · Tensión y Electromagnetismo<br>
+    Ingeniería Electromagnética · Celdas de Litio · Estabilidad Mecánica
+  </div>
+  <div class="footer-right">
+    <span style="color: var(--cyan); display: block; margin-bottom: 0.3rem;">// 2025</span>
+    Pablo C. · Danna S. · Dairo E.<br>
+    Lizeth V. · Cristhian S.
+  </div>
+</footer>
+
+<script>
+  /* ── CURSOR ── */
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  function animCursor() {
+    cursor.style.left = mx + 'px';
+    cursor.style.top = my + 'px';
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) *.12;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+  document.querySelectorAll('a, button, .card, .comp-item, .stat-cell, .principle-card').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.style.width = '56px'; ring.style.height = '56px'; ring.style.opacity = '0.4';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '36px'; ring.style.height = '36px'; ring.style.opacity = '1';
+    });
+  });
+
+  /* ── STARFIELD ── */
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 1.2 + 0.2,
+      alpha: Math.random() * 0.6 + 0.1,
+      speed: Math.random() * 0.15 + 0.02,
+      twinkle: Math.random() * Math.PI * 2
+    });
+  }
+  function drawStars() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const t = Date.now() * 0.001;
+    stars.forEach(s => {
+      s.twinkle += 0.02;
+      const a = s.alpha * (0.7 + 0.3 * Math.sin(s.twinkle));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(168, 196, 224, ${a})`;
+      ctx.fill();
+      // Slow drift upward
+      s.y -= s.speed;
+      if (s.y < -2) { s.y = canvas.height + 2; s.x = Math.random() * canvas.width; }
+    });
+    requestAnimationFrame(drawStars);
+  }
+  drawStars();
+
+  /* ── SCROLL COUNTER ── */
+  const counter = document.getElementById('navCounter');
+  window.addEventListener('scroll', () => {
+    const pct = Math.round((window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100);
+    counter.textContent = String(pct).padStart(3, '0');
+  });
+
+  /* ── SCROLL REVEAL ── */
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  reveals.forEach(r => observer.observe(r));
+</script>
+</body>
+</html>
